@@ -1,0 +1,5 @@
+rank_bm25
+numpy
+streamlit
+sentence-transformers
+google-genai

@@ -1,0 +1,10 @@
+chunking,retrieval,chunks,hit1,hit_k,mrr
+fixed,bm25,206,0.6,0.7,0.65
+fixed,dense,206,0.66,0.84,0.743
+fixed,hybrid,206,0.62,0.82,0.707
+sentence,bm25,196,0.6,0.7,0.64
+sentence,dense,196,0.64,0.74,0.683
+sentence,hybrid,196,0.62,0.78,0.687
+article,bm25,34,0.72,0.86,0.783
+article,dense,34,0.72,0.82,0.767
+article,hybrid,34,0.74,0.88,0.803
