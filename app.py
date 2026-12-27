@@ -46,6 +46,32 @@ def read_file(name, data):
 def get_index(chunker, dense, docs):
     return Index(chunker, dense, list(docs) if docs else None)
 
+def get_secret_or_env(name, default=None):
+    val = os.getenv(name)
+    if val:
+        return val.strip()
+    try:
+        if name in st.secrets:
+            return str(st.secrets[name]).strip()
+    except Exception:
+        pass
+    return default
+
+def generate_rag_answer(api_key, model, context_docs, question):
+    from google import genai
+
+    ctx = "\n\n".join(f"[{i}] {d}" for i, d in enumerate(context_docs, 1))
+    prompt = (
+        "Chỉ trả lời dựa trên ngữ cảnh, trích số [n]. Nếu không có thông tin, "
+        f"nói không tìm thấy.\n\nNgữ cảnh:\n{ctx}\n\nCâu hỏi: {question}"
+    )
+    client = genai.Client(api_key=api_key)
+    resp = client.models.generate_content(model=model, contents=prompt)
+    text = getattr(resp, "text", None)
+    if not text:
+        raise RuntimeError("Gemini trả về phản hồi rỗng.")
+    return text
+
 with st.sidebar:
     st.header("📄 Văn bản")
     up = st.file_uploader("Tải quy chế khác (PDF hoặc TXT)", type=["pdf", "txt"])
@@ -72,19 +98,19 @@ else:
 q = st.text_input("💬 Câu hỏi của bạn", placeholder="Ví dụ: Bao nhiêu điểm thì qua môn?")
 if q:
     found = get_index(chunker, dense, docs).search(q, method, k)
-    key, model = os.getenv("GEMINI_API_KEY"), os.getenv("GEMINI_MODEL")
-    if key and model:
-        ctx = "\n\n".join(f"[{i}] {d}" for i, d in enumerate(found, 1))
-        prompt = ("Chỉ trả lời dựa trên ngữ cảnh, trích số [n]. Nếu không có thông tin, "
-                  f"nói không tìm thấy.\n\nNgữ cảnh:\n{ctx}\n\nCâu hỏi: {q}")
+    key = get_secret_or_env("GEMINI_API_KEY")
+    model = get_secret_or_env("GEMINI_MODEL", "gemini-2.5-flash")
+    if key:
         try:
-            from google import genai
             with st.spinner("Đang soạn câu trả lời..."):
-                answer = genai.Client(api_key=key).models.generate_content(model=model, contents=prompt).text
+                answer = generate_rag_answer(key, model, found, q)
             st.subheader("✨ Câu trả lời")
             st.write(answer)
         except Exception as e:
-            st.warning(f"Chưa sinh được câu trả lời ({type(e).__name__}). Xem đoạn nguồn bên dưới.")
+            err_msg = str(e).replace(key, "***")
+            st.warning(f"Chưa sinh được câu trả lời ({type(e).__name__}: {err_msg}). Xem đoạn nguồn bên dưới.")
+    else:
+        st.info("Chưa cấu hình `GEMINI_API_KEY` (env hoặc Streamlit Secrets). Đang hiển thị đoạn nguồn.")
     st.subheader("📚 Đoạn nguồn")
     for i, d in enumerate(found, 1):
         with st.expander(f"[{i}] {d[:70]}…", expanded=i == 1):
