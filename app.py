@@ -99,7 +99,7 @@ q = st.text_input("💬 Câu hỏi của bạn", placeholder="Ví dụ: Bao nhi�
 if q:
     found = get_index(chunker, dense, docs).search(q, method, k)
     key = get_secret_or_env("GEMINI_API_KEY")
-    model = get_secret_or_env("GEMINI_MODEL", "gemini-2.5-flash")
+    model = get_secret_or_env("GEMINI_MODEL", "gemini-3.5-flash-lite")
     if key:
         try:
             with st.spinner("Đang soạn câu trả lời..."):
