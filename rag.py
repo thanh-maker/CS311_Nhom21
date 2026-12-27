@@ -40,8 +40,8 @@ def embedder():
     return SentenceTransformer("intfloat/multilingual-e5-small")
 
 class Index:
-    def __init__(self, chunker, dense=False):
-        self.chunks = [c for d in load() for c in CHUNKERS[chunker](d)]
+    def __init__(self, chunker, dense=False, docs=None):
+        self.chunks = [c for d in (docs or load()) for c in CHUNKERS[chunker](d)]
         self.bm25 = BM25Okapi([tok(c) for c in self.chunks])
         self.vec = None
         if dense:
